@@ -42,6 +42,12 @@ the platform fragments again. Upgrade them in the same pull request or not at al
 
 ### `blog-dileepa-dev` — leaves the release model
 
+> [!NOTE]
+> **Changed in v2.1.0 (December 2026).** Posts are still not versioned. The scripts and workflows that
+> publish them are, so the repository tags releases for those. See its
+> [`VERSIONING.md`](https://github.com/dileepadev/blog-dileepa-dev/blob/main/VERSIONING.md). The rest
+> of this section records the v2.0.0 decision.
+
 v2.0.0 is the **final release** associated with this repository. After it:
 
 - `main` is the source of truth for content.

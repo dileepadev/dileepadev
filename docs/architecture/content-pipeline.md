@@ -11,11 +11,13 @@ How blog content gets from `blog-dileepa-dev` onto `dileepa.dev/blog`.
   blog-dileepa-dev            Git is the source of truth
   └── posts/2026/08/2026-08-21-what-is-microsoft-agent-framework.md
             │
-            │  push to main
+            │  push to main (a merge or a direct commit)
             ▼
   ┌─────────────────────────────────────────────────────────┐
   │  workflow: sync                                         │
-  │  front matter ──▶ POST /blogs/sync                      │
+  │  1. validate every post                                 │
+  │  2. front matter ──▶ POST /blogs/sync                   │
+  │  3. Vercel deploy hook ──▶ dileepa-dev build            │
   └─────────────────────────────────────────────────────────┘
             │
             ▼
@@ -26,7 +28,7 @@ How blog content gets from `blog-dileepa-dev` onto `dileepa.dev/blog`.
             ▼                                    │
   ┌─────────────────────────────────────────────────────────┐
   │  dileepa-dev  build                                     │
-  │  • post bodies  ◀── GitHub API, pinned ref              │
+  │  • post bodies  ◀── GitHub API, one commit per build    │
   │  • post list    ◀── api-dileepa-dev                     │
   │  → /blog and /blog/[slug] as static pages               │
   └─────────────────────────────────────────────────────────┘
@@ -59,15 +61,20 @@ a directory of Markdown that survives any framework change, and once a build shi
 runtime can take the blog down.
 
 **The trade-off, stated plainly:** publishing a post requires a rebuild of the main site. That
-is a webhook, and for a blog that publishes a few times a month it is the right cost.
+is a webhook, called by the sync workflow after a successful sync, and for a blog that publishes a
+few times a month it is the right cost.
 
 ## 3. Fetching post bodies
 
-The main site reads MDX from GitHub at build time, **pinned to a ref** — a tag or a commit SHA,
-not `main`. An unpinned fetch means a build's output depends on when it ran, which makes
-rebuilds non-reproducible and lets an in-progress content edit ship by accident.
+The main site reads Markdown from GitHub at build time, from **one commit per build**. In production
+`BLOG_CONTENT_REF` is `main`. When a build starts, the site resolves it to the latest commit, logs
+the SHA, and reads the tree and every post from that commit, so one build never mixes two.
 
-Pin in the site repo's configuration, and bump it deliberately when publishing.
+Up to v2.1.0 the ref was a SHA in Vercel, changed by hand for each post. A post whose ref was not
+changed was listed on `/blog`, because the list comes from the API, while its own page returned 404.
+
+Set `BLOG_CONTENT_REF` to a SHA only to hold the site at an earlier commit, and set it back to `main`
+afterwards. If GitHub cannot resolve the ref the build fails, and the previous deployment stays live.
 
 ```http
 GET https://api.github.com/repos/dileepadev/blog-dileepa-dev/git/trees/<sha>?recursive=1
@@ -84,7 +91,9 @@ unauthenticated rate limit is low enough that a build fetching 18 posts plus a d
 can hit it on a busy day, and the failure looks like a content bug rather than a rate limit.
 
 **Cache the fetch.** A build that pulls 18 files over the network on every hot reload is
-unusable locally. Cache by ref, since a pinned ref's content cannot change.
+unusable locally. Cache by commit, since a commit's content cannot change. The site also sends the
+commit as a header on its blog requests to the API: Next.js keeps its fetch cache between
+deployments, and without a key that changes, a rebuild can reuse the old post list.
 
 ## 4. Images
 
@@ -207,20 +216,21 @@ that survives any change of framework.
 1. Write `posts/<year>/<month>/YYYY-MM-DD-slug.md` in the blog repo. **The file name is
    the URL**; the directories are grouping.
 2. If the post needs an image, upload it through `POST /uploads` and paste the URL into the body.
-3. Push to `main`. The workflow syncs the metadata.
-4. Bump the pinned content ref in `dileepa-dev` and deploy.
-5. The post is live at `dileepa.dev/blog/<slug>`.
+3. Merge it into `main`, or commit to `main` directly. The workflow validates the posts, syncs the
+   metadata and starts a site build.
+4. The post is live at `dileepa.dev/blog/<slug>` when the build finishes.
 
-Steps 4 and 5 can be automated with a repository-dispatch webhook from the blog repo into the
-site repo's deploy. Do that once the manual flow has been run a few times and is understood.
+If the post is listed but its page returns 404, the build did not run or did not finish. Check the
+workflow's last step, which warns when `VERCEL_DEPLOY_HOOK_URL` is not set, then the build in Vercel.
 
 ## 9. Constraints
 
 - **Never rename a published slug.** It is the URL. There is no way to notice the break from
   inside the blog repo.
-- **Pin the content ref.** An unpinned build is not reproducible.
-- **The blog repo holds one credential** — `BLOG_SYNC_API_KEY`. If it ever needs a Cloudinary
-  key, the design has gone wrong.
+- **Read one commit per build.** Resolve the ref once, at the start. The build log names the SHA, which
+  is what makes a build reproducible.
+- **The blog repo holds two credentials** — `BLOG_SYNC_API_KEY`, and `VERCEL_DEPLOY_HOOK_URL`, which
+  can only start a site build. If it ever needs a Cloudinary key, the design has gone wrong.
 - **Front-matter field names are an interface.** Renaming one breaks rendering in one repo and
   data in another.
 - **The API stores metadata, never bodies.** If post content starts appearing in MongoDB, the

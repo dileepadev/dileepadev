@@ -13,6 +13,18 @@ Changes are organized into the following categories:
 
 Unreleased changes go here.
 
+## [v2.1.1] - 2026-12-31
+
+> [!NOTE]
+> A documentation update for the platform's v2.1.1 maintenance release. The brand stays at v2.1.0. See
+> [issue #6](https://github.com/dileepadev/dileepadev/issues/6).
+
+### Changed - v2.1.1
+
+- `docs/architecture/content-pipeline.md` describes the new publishing flow: a post that reaches `main`
+  is validated, synced and built into the site, with no content ref to change by hand.
+- `TODO.md` lists the v2.1.1 work in each repository, with its tracking issue.
+
 ## [v2.1.0] - 2026-11-03
 
 > [!NOTE]
@@ -221,6 +233,7 @@ Unreleased changes go here.
 <!-- v0.0.1 -->
 
 [Unreleased]: https://github.com/dileepadev/dileepadev/branches
+[v2.1.1]: https://github.com/dileepadev/dileepadev/releases/tag/v2.1.1
 [v2.1.0]: https://github.com/dileepadev/dileepadev/releases/tag/v2.1.0
 [v2.0.0]: https://github.com/dileepadev/dileepadev/releases/tag/v2.0.0
 [v1.0]: https://github.com/dileepadev/dileepadev/releases/tag/v1.0
