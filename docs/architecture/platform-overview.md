@@ -126,7 +126,7 @@ decision, not a repo-level one.
 ### 3.1 Blog content pipeline — build-time fetch from GitHub
 
 The main site fetches MDX and front matter from `blog-dileepa-dev` at build time via the GitHub
-contents/raw API, pinned to a commit or tag. The API keeps a **metadata index only** — enough
+contents/raw API, from one commit per build. The API keeps a **metadata index only** — enough
 to list posts, search them, and manage them from admin. It does not store post bodies.
 
 Git stays the source of truth for content. There is no submodule to bump, and a database outage
